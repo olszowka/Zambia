@@ -9,9 +9,11 @@ You need a server with:
   - apache
      - Zambia might work with other web servers, but hasn't been tested on them.
   - php
-     - version 8.2.X.  It might work with 8.3 or higher, but hasn't been tested on it. 
+     - version 8.2, 8.3, or 8.4
      - needs to have xsl and multibyte libraries installed and enabled
        (I haven't seen these missing in years)
+     - the PHP libraries Zambia uses (Symfony Mailer, Guzzle) are included in the repo under
+       `webpages/external/composer-packages`, so you do not need to install or run Composer
   - MySQL or MariaDB
     - MySQL versions 8 or 9
     - MariaDB version 10

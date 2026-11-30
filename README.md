@@ -11,7 +11,7 @@ participants, and rooms.
 * Includes interface to KonOpas/ConClár, free tools for publishing the schedule
 
 ## Requirements
-* PHP 8.2 or 8.3 (May run on 8.4, but hasn't been tested)
+* PHP 8.2, 8.3, or 8.4 (with the `xsl` and `mbstring` extensions)
 * Apache (Should be able to run on other web servers than can handle PHP and MySQL, but not tested)
 * MySQL (Tested on 8.0 & 9.0.1) or MariaDB (Tested on 10.11.13)
 * SMTP connection for use as mail relay (only if you want to send email from Zambia)
@@ -27,9 +27,9 @@ These libraries are included in the repo and should just work if you leave as is
   * DataTables 2.3.8
   * JQuery 3.7.1
   * Tabulator 6.5.3
-* Server Side  
-  * Swift mailer 5.4.8
-  * Guzzle 7.8.1
+* Server Side (managed with Composer in `webpages/external/composer-packages`; see the `composer.json` there)
+  * Symfony Mailer 7.4
+  * Guzzle 7.17
 
 ## CDN-based Dependencies
 These libraries have licenses which preclude them being distributed with Zambia, so they are loaded from a CDN
