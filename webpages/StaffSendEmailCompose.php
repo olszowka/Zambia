@@ -5,7 +5,9 @@
 //   2) After verify -- 'back' can change parameters -- 'send' fire off email sending code
 require_once('StaffCommonCode.php'); //reset connection to db and check if logged in
 require_once('email_functions.php');
-require_once('external/swiftmailer-5.4.8/lib/swift_required.php');
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 global $title, $message, $link, $pageBootstrapVersion;
 $pageBootstrapVersion = 'bs5';
 if (!(isLoggedIn() && may_I("SendEmail"))) {
@@ -38,7 +40,7 @@ staff_header($title, 'bs5');
 $subst_list = array("\$BADGEID\$", "\$FIRSTNAME\$", "\$LASTNAME\$", "\$EMAILADDR\$", "\$PUBNAME\$", "\$BADGENAME\$");
 $email = get_email_from_post();
 
-$mailer = get_swift_mailer();
+$mailer = get_mailer();
 
 $query = "SELECT emailtoquery FROM EmailTo where emailtoid=".$email['sendto'];
 $result = mysqli_query_exit_on_error($query);
@@ -80,8 +82,9 @@ if ($status === "1" || $status === "2") {
 }
 for ($i=0; $i<$recipient_count; $i++) {
     $ok=TRUE;
+    $code = 0;
     //Create the message and set subject
-    $message = (new Swift_Message($email['subject']));
+    $message = (new Email())->subject($email['subject']);
 
     $repl_list = array($recipientinfo[$i]['badgeid'], $recipientinfo[$i]['firstname'], $recipientinfo[$i]['lastname']);
     $repl_list = array_merge($repl_list, array($recipientinfo[$i]['email'], $recipientinfo[$i]['pubsname'], $recipientinfo[$i]['badgename']));
@@ -101,21 +104,22 @@ for ($i=0; $i<$recipient_count; $i++) {
         $emailverify['body'] = str_replace($scheduleTag, $scheduleInfo, $emailverify['body']);
     }
     //Define from address
-    $message->setFrom($emailfrom);
+    $message->from($emailfrom);
     //Define body
-    $message->setBody($emailverify['body'],'text/plain');
-    //$message =& new Swift_Message($email['subject'],$emailverify['body']);
+    $message->text($emailverify['body']);
     echo ($recipientinfo[$i]['pubsname']." - ".$recipientinfo[$i]['email'].": ");
     try {
         $message->addTo($recipientinfo[$i]['email']);
-    } catch (Swift_SwiftException $e) {
-        echo $e->getMessage()."<br>\n";
+    } catch (RfcComplianceException $e) {
+        echo htmlspecialchars($e->getMessage())."<br>\n";
         $ok=FALSE;
     }
     if ($emailcc != "") {
         $message->addCc($emailcc);
     }
-    if (SMTP_QUEUEONLY === TRUE) {
+    if (!$ok) {
+        // Invalid recipient address: nothing to send or queue
+    } elseif (SMTP_QUEUEONLY === TRUE) {
         $sql = "INSERT INTO EmailQueue(emailto, emailfrom, emailcc, emailsubject, body, status) VALUES(?, ?, ?, ?, ?, ?);";
         $param_arr = array($recipientinfo[$i]['email'] , $emailfrom, $emailcc, $email['subject'], $emailverify['body'], 0);
         $types = "sssssi";
@@ -126,15 +130,14 @@ for ($i=0; $i<$recipient_count; $i++) {
             echo "Queue failed<br>";
     } else {
         try {
-            $code = 0;
             $mailer->send($message);
         }
-        catch (Swift_SwiftException $e) {
+        catch (TransportExceptionInterface $e) {
             $code = $e->getCode();
             if ($code < 500) {
-                echo $e->getMessage() . ", adding to queue<br>\n";
+                echo htmlspecialchars($e->getMessage()) . ", adding to queue<br>\n";
             } else {
-                echo $e->getMessage() . ", not able to be retried.<br>\n";
+                echo htmlspecialchars($e->getMessage()) . ", not able to be retried.<br>\n";
             }
 
             $ok = FALSE;
@@ -154,8 +157,6 @@ for ($i=0; $i<$recipient_count; $i++) {
     $types = "ssssi";
     $rows = mysql_cmd_with_prepare($sql, $types, $param_arr);
 }
-//$log =& Swift_LogContainer::getLog();
-//echo $log->dump(true);
 ?>
 </div>
 <?php

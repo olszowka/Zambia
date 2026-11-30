@@ -4,9 +4,10 @@
 global $title;
 $title = "Send Reset Password Link";
 require ('PartCommonCode.php');
-require_once('email_functions.php');
-require_once('external/swiftmailer-5.4.8/lib/swift_required.php');
-require_once('external/guzzlehttp-guzzle-7.8.1/vendor/autoload.php');
+require_once('email_functions.php'); // also loads the Composer autoloader (Guzzle, Symfony Mailer)
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 if (RESET_PASSWORD_SELF !== true) {
     http_response_code(403); // forbidden
     participant_header($title, true, 'Normal', 'bs5');
@@ -132,13 +133,13 @@ INSERT INTO ParticipantPasswordResetRequests
 EOD;
 mysql_cmd_with_prepare($query, 'ssssss', array($badgeid, $emailSQL, $userIP, $expirationSQL, $selector, $tokenSQL));
 
-$mailer = get_swift_mailer();
+$mailer = get_mailer();
 
 //Create the message and set subject
-$message = (new Swift_Message($subjectLine));
+$message = (new Email())->subject($subjectLine);
 
 //Define from address
-$message->setFrom($fromAddress);
+$message->from($fromAddress);
 
 //Define body
 $urlLink = sprintf('<a href="%s">%s</a>', $url, $url);
@@ -179,33 +180,30 @@ $emailBody = <<<EOD
     Thanks!
 </p>
 EOD;
-$message->setBody($emailBody,'text/html');
+$message->html($emailBody);
 $ok = true;
+$code = 0;
 try {
     $message->addTo($email);
-} catch (Swift_SwiftException $e) {
+} catch (RfcComplianceException $e) {
     $ok = FALSE;
     error_log("Email address $email failed.");
 }
 if ($ok) {
     try {
-        $code = 0;
-        $sendMailResult = $mailer->send($message);
-    } catch (Swift_TransportException $e) {
+        $mailer->send($message);
+    } catch (TransportExceptionInterface $e) {
         $ok = FALSE;
         $code = $e->getCode();
         if ($code < 500) {
-            error_log("Swift transport exception: send email failed, adding to queue.");
+            error_log("Mailer transport exception: send email failed, adding to queue.");
             $sql = "INSERT INTO EmailQueue(emailto, emailfrom, emailsubject, body, status) VALUES(?, ?, ?, ?, ?);";
             $param_arr = array($email, $fromAddress, $subjectLine, $emailBody, $e->getCode());
             $types = "ssssi";
             $rows = mysql_cmd_with_prepare($sql, $types, $param_arr);
         } else {
-            error_log("Swift transport exception: send email failed, with code $code, not adding to queue.");
+            error_log("Mailer transport exception: send email failed, with code $code, not adding to queue.");
         }
-    } catch (Swift_SwiftException $e) {
-        $ok = FALSE;
-        error_log("Swift exception: add address $email failed");
     }
 }
 $sql = "INSERT INTO EmailHistory(emailto, emailfrom, emailsubject, status) VALUES(?, ?, ?, ?);";

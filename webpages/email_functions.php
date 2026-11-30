@@ -1,5 +1,9 @@
 <?php
 //	Copyright (c) 2006-2026 Peter Olszowka. All rights reserved. See copyright document for more details.
+require_once(__DIR__ . '/external/composer-packages/vendor/autoload.php');
+use Symfony\Component\Mailer\Mailer;
+use Symfony\Component\Mailer\Transport\NullTransport;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 // function $email=get_email_from_post()
 // reads post variable to populate email array
 // returns email array or false if an error was encountered.
@@ -104,7 +108,7 @@ function render_send_email($email, $message_warning) {
             <div class="row mt-3">
                 <div class="col-md-16 col-lg-14">
                     <label class="form-label" for="body">Body:</label>
-                    <textarea class="form-control" name="body" id="body" rows="25"><?php echo htmlspecialchars($email['boaalldy'], ENT_NOQUOTES); ?></textarea>
+                    <textarea class="form-control" name="body" id="body" rows="25"><?php echo htmlspecialchars($email['body'], ENT_NOQUOTES); ?></textarea>
                 </div>
             </div>
             <div class="mt-3 mb-3">
@@ -311,19 +315,28 @@ EOD;
     return $returnResult;
 }
 
-// Function get_swift_mailer()
-// Reads various parameters from configuration and returns a configured mailer object
+// Function get_mailer()
+// Reads various parameters from configuration and returns a configured Symfony Mailer object
 // ready to send email
-function get_swift_mailer() {
+function get_mailer(): Mailer {
     // Local testing only: pretends every message was sent successfully, without making any network connection.
     if (defined('SMTP_USE_NULL_TRANSPORT') && SMTP_USE_NULL_TRANSPORT === TRUE) {
-        return new Swift_Mailer(new Swift_NullTransport());
+        return new Mailer(new NullTransport());
     }
     //Create the Transport
-    if (empty(SMTP_PROTOCOL)) {
-        $transport = (new Swift_SmtpTransport(SMTP_ADDRESS, SMTP_PORT));
+    $protocol = strtoupper(trim(SMTP_PROTOCOL));
+    if ($protocol === 'SSL') {
+        // Implicit TLS (typically port 465)
+        $transport = new EsmtpTransport(SMTP_ADDRESS, (int) SMTP_PORT, true);
     } else {
-        $transport = (new Swift_SmtpTransport(SMTP_ADDRESS, SMTP_PORT, SMTP_PROTOCOL));
+        $transport = new EsmtpTransport(SMTP_ADDRESS, (int) SMTP_PORT, false);
+        if ($protocol === 'TLS') {
+            // STARTTLS, and fail rather than fall back to an unencrypted connection
+            $transport->setRequireTls(true);
+        } else {
+            // No encryption, as configured
+            $transport->setAutoTls(false);
+        }
     }
     if (!empty(SMTP_USER)) {
         $transport->setUsername(SMTP_USER);
@@ -332,7 +345,7 @@ function get_swift_mailer() {
         $transport->setPassword(SMTP_PASSWORD);
     }
 
-//Create the Mailer using the created Transport
-    return new Swift_Mailer($transport);
+    //Create the Mailer using the created Transport
+    return new Mailer($transport);
 }
 ?>

@@ -1,0 +1,15 @@
+{
+    "name": "zambia/external-composer-packages",
+    "description": "Third-party PHP libraries used by Zambia. Run composer from this directory to update; commit vendor/.",
+    "require": {
+        "guzzlehttp/guzzle": "^7.9",
+        "symfony/mailer": "^7.4",
+        "egulias/email-validator": "^4.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "optimize-autoloader": true
+    }
+}

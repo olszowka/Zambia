@@ -1,13 +1,15 @@
 #!/usr/local/bin/php -q
 <?php
-// Copyright (c) 2021-2023 Peter Olszowka. All rights reserved. See copyright document for more details.
+// Copyright (c) 2021-2026 Peter Olszowka. All rights reserved. See copyright document for more details.
 //This page is intended to be hit from a cron job only.
 //Need to add some code to prevent it from being accessed any other way, but leave it exposed for now for testing.
 //File location is one that is not intended to be served.
 error_reporting(E_ERROR);
 require_once('webpages/db_functions.php'); //reset connection to db and check if logged in
-require_once('webpages/email_functions.php');
-require_once('webpages/external/swiftmailer-5.4.8/lib/swift_required.php');
+require_once('webpages/email_functions.php'); // also loads the Composer autoloader (Symfony Mailer)
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 if (prepare_db_and_more() === false) {
 	echo "Unable to connect to database.\nNo further execution possible.\n";
 	exit(1);
@@ -15,9 +17,7 @@ if (prepare_db_and_more() === false) {
 $now = new DateTime();
 echo "Queue run started at " . $now->format('Y-m-d H:m:i') . "\n";
 
-$mailer = get_swift_mailer();
-//$logger = new Swift_Plugins_Loggers_EchoLogger();
-//$mailer->registerPlugin(new Swift_Plugins_LoggerPlugin($logger));
+$mailer = get_mailer();
 
 $sql = "SELECT emailqueueid, emailto, emailfrom, emailcc, emailsubject, body, status, emailtimestamp FROM EmailQueue;";
 $result = mysqli_query_exit_on_error($sql);
@@ -32,43 +32,32 @@ while($row = mysqli_fetch_assoc($result)) {
         $action = "delete";
     } else {
 		echo "Retrying\n";
-		$message = (new Swift_Message($row['emailsubject']));
-		$message->setFrom($row["emailfrom"]);
-		if ($row["emailcc"] != "") {
-            $message->addCcc($row["emailcc"]);
-        }
-		$message->setBody($row["body"],'text/plain');
+		$message = (new Email())->subject($row['emailsubject']);
+		$message->from($row["emailfrom"]);
+		$message->text($row["body"]);
         $emailto = $row["emailto"];
         try {
             $message->addTo($emailto);
+            if ($row["emailcc"] != "") {
+                $message->addCc($row["emailcc"]);
+            }
             try {
                 $code = 0;
                 $sendMailResult = $mailer->send($message);
             }
-            catch (Swift_TransportException $e) {
+            catch (TransportExceptionInterface $e) {
                 $msg = $e->getMessage();
                 $code = $e->getCode();
                 if ($code < 500) {
                     $action = "leave";
-                    error_log("Swift transport exception: $msg; send email failed, leaving in queue.");
+                    error_log("Mailer transport exception: $msg; send email failed, leaving in queue.");
                 } else {
                     $action = "delete";
-                    error_log("Swift transport exception: $msg; send email failed, deleting from queue.");
-                }
-            }
-            catch (Swift_SwiftException $e) {
-                $msg = $e->getMessage();
-                $code = $e->getCode();
-                if ($code < 500) {
-                    $action = "leave";
-                    error_log("Swift transport exception: $msg; send email failed, leaving in queue.");
-                } else {
-                    $action = "delete";
-                    error_log("Swift transport exception: $msg; send email failed, deleting from queue.");
+                    error_log("Mailer transport exception: $msg; send email failed, deleting from queue.");
                 }
             }
         }
-        catch (Swift_SwiftException $e) {
+        catch (RfcComplianceException $e) {
             error_log("Email address $emailto failed, invalid, dropped from queue.");
             echo "$emailto is invalid\n";
             $action = "delete";
