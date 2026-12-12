@@ -5,7 +5,7 @@ $report['name'] = 'All Sessions With Description';
 $report['description'] = 'Shows all sessions with description.';
 $report['categories'] = array(
     'Boskone Central' => 260,
-);
+    );
 $report['columns'] = array(
     array(),
     array(),
@@ -14,19 +14,19 @@ $report['columns'] = array(
     array()
 );
 $report['queries'] = [];
-$report['queries']['sessions'] =<<<'EOD'
+$report['queries']['sessions'] = <<<'EOD'
 SELECT
         S.sessionid, TY.typename, S.title, SS.statusname, S.progguiddesc
     FROM
              Sessions S
-		 JOIN Types TY USING (typeid)
+         JOIN Types TY USING (typeid)
          JOIN SessionStatuses SS USING (statusid)
    WHERE
             S.statusid in (1, 2, 3, 6, 7) ## Brainstorm, Vetted, Scheduled, Edit Me, Assigned
     ORDER BY
         S.title;
 EOD;
-$report['xsl'] =<<<'EOD'
+$report['xsl'] = <<<'EOD'
 <?xml version="1.0" encoding="UTF-8" ?>
 <xsl:stylesheet version="1.1" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
     <xsl:output encoding="UTF-8" indent="yes" method="html" />
