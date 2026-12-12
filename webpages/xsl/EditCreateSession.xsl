@@ -49,6 +49,7 @@
     <xsl:param name="bilingual" />
     <xsl:param name="secondtitlecaption" />
     <xsl:param name="seconddescriptioncaption" />
+    <xsl:param name="html_session" />
 
     <xsl:template match="/">
         <div class="container-xxxl">
@@ -126,20 +127,36 @@
                         </div><!-- end of 1st group with "session #" -->
                         <div class="row mt-1">
                             <div class="form-group col-md-6">
-                                <label for="progguidhtml">Formatted Description</label>
-                                <textarea rows="4" cols="70" name="progguidhtml" id="progguidhtml">
-                                    <xsl:value-of select="$progguidhtml" disable-output-escaping="yes" />
-                                </textarea>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="row">
-                                    <div class="form-group col-md-12">
-                                        <label for="progguiddesc">Plain Text Description</label>
-                                        <textarea rows="4" cols="70" name="progguiddesc" id="progguiddesc" class="form-control">
+                                <xsl:choose>
+                                    <xsl:when test="$html_session">
+                                        <label for="progguidhtml">Formatted Description</label>
+                                        <textarea rows="4" cols="70" name="progguidhtml" id="progguidhtml">
+                                            <xsl:value-of select="$progguidhtml" disable-output-escaping="yes" />
+                                        </textarea>
+                                    </xsl:when>
+                                    <xsl:otherwise>
+                                        <label for="progguiddesc">Description</label>
+                                        <textarea rows="10" cols="70" name="progguiddesc" id="progguiddesc" class="form-control">
                                             <xsl:value-of select="$progguiddesc" />
                                         </textarea>
+                                    </xsl:otherwise>
+                                </xsl:choose>
+                            </div>
+                            <div class="col-md-6">
+                                <xsl:if test="$html_session">
+                                    <div class="row">
+                                        <div class="form-group col-md-12">
+                                            <label for="progguiddesc">Plain Text Description</label>
+                                            <textarea rows="4" cols="70" name="progguiddesc" id="progguiddesc" class="form-control"
+                                                readonly="readonly" aria-describedby="progguiddesc-help">
+                                                <xsl:value-of select="$progguiddesc" />
+                                            </textarea>
+                                            <small id="progguiddesc-help" class="form-text text-muted">
+                                                Generated automatically from the formatted description. Edit the formatted description to change it.
+                                            </small>
+                                        </div>
                                     </div>
-                                </div>
+                                </xsl:if>
                                 <div class="row mt-1">
                                     <div class="form-group col-md-8">
                                         <xsl:choose>

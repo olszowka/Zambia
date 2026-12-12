@@ -40,8 +40,19 @@ function initializeSessionEdit() {
 
 function guiddescChange() {
     window.tinymce?.triggerSave();
-    var tempDivElement = document.createElement("div");
-    tempDivElement.innerHTML = $("#progguidhtml").val();
-    $("#progguiddesc").val(tempDivElement.textContent || tempDivElement.innerText || "");
-    tempDivElement.remove();
+    $("#progguiddesc").val(htmlToText($("#progguidhtml").val()));
+}
+
+// Must match html_to_text() in data_functions.php, which produces the plain text description actually saved.
+function htmlToText(html) {
+    var text = html
+        .replace(/^<p>/i, '')
+        .replace(/<\/p>\n?$/i, '') // PHP's $ also matches before a final newline
+        .replace(/[\r\n]/g, '')
+        .replace(/<br *\/*>/gi, '\n')
+        .replace(/<\/p>/gi, '\n\n')
+        .replace(/<p[^>]*>/gi, '');
+    // Equivalent of strip_tags() + html_entity_decode(). DOMParser builds an inert document,
+    // so nothing in the user's HTML (e.g. image onerror handlers) runs or loads.
+    return new DOMParser().parseFromString(text, 'text/html').body.textContent || '';
 }

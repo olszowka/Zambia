@@ -11,6 +11,9 @@
   hour left blank such as ":30" is now accepted as 0:30.
 * Fix small issues not visible to the user with `EditCustomText.php`.
 * Fix mangled variable name in `email_functions.php`.
+* Core KonOpas/ConClár extract shouldn't use 2nd title.
+* Fix typo in custom text tag name
+* Behavior of formatted and plain text descriptions of sessions rationalized.  Edits of plain text when HTML_SESSION enabled will no longer be silently dropped.
 
 ### New Features
 * On Panel Interests page, add session portion moved to bottom of page

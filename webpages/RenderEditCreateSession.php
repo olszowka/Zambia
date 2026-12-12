@@ -171,6 +171,7 @@ EOD;
     $paramArray['bilingual'] = defined('BILINGUAL') ? BILINGUAL : false;
     $paramArray['secondtitlecaption'] = defined('SECOND_TITLE_CAPTION') ? SECOND_TITLE_CAPTION : false;
     $paramArray['seconddescriptioncaption'] = defined('SECOND_DESCRIPTION_CAPTION') ? SECOND_DESCRIPTION_CAPTION : false;
+    $paramArray['html_session'] = HTML_SESSION === TRUE;
     // following line for debugging only
     // echo(mb_ereg_replace("<(query|row)([^>]*/[ ]*)>", "<\\1\\2></\\1>", $resultXML->saveXML(), "i"));
     RenderXSLT('EditCreateSession.xsl', $paramArray, $resultXML);
