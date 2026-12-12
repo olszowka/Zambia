@@ -254,12 +254,18 @@ function get_session_from_post() {
     $session["title"] = getString('title');
     $session["secondtitle"] = getString('secondtitle');
     $session["pocketprogtext"] = getString('pocketprogtext');
-    $session["progguidhtml"] = getString('progguidhtml');
     if (HTML_SESSION === TRUE) {
-        $text = getString('progguidhtml');
-        $session["progguiddesc"] = $text !== null ? html_to_text($text) : getString('progguiddesc');
+        // The formatted description is authoritative; the plain text version is derived from it.
+        // (Brainstorm form posts only the plain text description.)
+        $html = getString('progguidhtml');
+        $session["progguidhtml"] = $html;
+        $session["progguiddesc"] = $html !== null ? html_to_text($html) : getString('progguiddesc');
     } else {
-        $session["progguiddesc"] = getString('progguiddesc');
+        // Only the plain text description is edited. Keep the HTML version in step with it so stale formatted text
+        // doesn't resurface (e.g. in the editor, or when importing a previous session) if HTML_SESSION is turned back on.
+        $text = getString('progguiddesc');
+        $session["progguiddesc"] = $text;
+        $session["progguidhtml"] = $text !== null ? text_to_html($text) : null;
     }
     $session["persppartinfo"] = getString('persppartinfo');
     $session["tagdest"] = getArrayOfStrings("tagdest");
@@ -735,6 +741,22 @@ function ObjecttoXML($queryname, $object, $xml = null) {
 //  $html = html text to convert
 //  returns plain text with <p>'s converted to two newlines and <br>'s converted to one newline.
 //  remove html codes preserving line break
+/**
+ * Approximate inverse of html_to_text(): blank lines separate paragraphs, single line breaks become <br>.
+ */
+function text_to_html($text) {
+    $text = trim(str_replace("\r", '', $text));
+    if ($text === '') {
+        return '';
+    }
+    $paragraphs = preg_split('/\n\s*\n/', $text);
+    $html = '';
+    foreach ($paragraphs as $paragraph) {
+        $html .= '<p>' . str_replace("\n", "<br>", htmlspecialchars(trim($paragraph), ENT_QUOTES | ENT_HTML5)) . '</p>';
+    }
+    return $html;
+}
+
 function html_to_text($html) {
     $text = preg_replace('=^<p>=i', '', $html);
     $text = preg_replace('=</p>$=i', '', $text);
