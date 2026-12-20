@@ -39,10 +39,13 @@ SELECT
 EOD;
 $report['queries']['sessions'] = <<<'EOD'
 SELECT
-        POS.badgeid, POS.moderator, S.sessionid, S.title
+        POS.badgeid, POS.moderator, S.sessionid, S.title, R.roomname,
+        DATE_FORMAT(ADDTIME('$ConStartDatim$',SCH.starttime),'%a %l:%i %p') AS starttime
     FROM
-             ParticipantOnSession POS
-        JOIN Sessions S USING (sessionid)
+                  ParticipantOnSession POS
+             JOIN Sessions S USING (sessionid)
+        LEFT JOIN Schedule SCH USING (sessionid)
+        LEFT JOIN Rooms R USING (roomid)
     WHERE
         S.statusid IN (1, 2, 3, 6, 7) ## Brainstorm, Vetted, Scheduled, Edit Me, Assigned
     ORDER BY
@@ -124,6 +127,18 @@ $report['xsl'] =<<<'EOD'
                 <xsl:choose>
                     <xsl:when test="@moderator=1">
                         <xsl:text>Mod</xsl:text>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:text disable-output-escaping="yes">&amp;nbsp;</xsl:text>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </span>
+            <span style="display:inline-block; width:9rem; margin-right:0.5rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom;">
+                <xsl:choose>
+                    <xsl:when test="@starttime">
+                        <xsl:value-of select="@starttime" />
+                        <xsl:text disable-output-escaping="yes">&amp;nbsp;</xsl:text>
+                        <xsl:value-of select="@roomname" />
                     </xsl:when>
                     <xsl:otherwise>
                         <xsl:text disable-output-escaping="yes">&amp;nbsp;</xsl:text>
