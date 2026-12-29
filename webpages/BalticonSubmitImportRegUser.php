@@ -64,7 +64,7 @@ FROM (
         LEFT OUTER JOIN $regdbname.reg R ON (R.perid = P.id AND R.conid = $conid)
         LEFT OUTER JOIN $regdbname.memList M ON (R.memID = M.id AND M.conid = $conid)
         WHERE P.id IN ($idstr)
-        ORDER BY P.id, M.conid desc, M.price desc
+        ORDER BY P.id, M.sort_order, M.id
     ) T, (SELECT @id:=0,@row_number:=0) as ID
 ) T2
 WHERE num = 1;
@@ -75,7 +75,11 @@ EOD;
      if (is_null($rows) || $rows !== $usercnt) {
      error_log("CongoDump Insert: Rows !== usercount: rows=$rows, usercnt=$usercnt, idstr=$idstr");
          mysqli_query_with_error_handling("ROLLBACK;");
-         RenderErrorAjax("Error: Some of the users to be imported already exist or error importing users");
+         if ($rows === -1) {
+             RenderErrorAjax("Error: Database error importing users. Seek assistance.");
+         } else {
+             RenderErrorAjax("Error: Some of the users to be imported already exist");
+         }
          exit();
      }
      // now build the participants
